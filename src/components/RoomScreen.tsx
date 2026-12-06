@@ -171,7 +171,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
 
   const feed = useCallback(() => {
     if (!lightRef.current) {
-      showBubble('Está escuro para comer! Acenda o abajur 🌙');
+      showBubble('Está escuro para comer! Acenda o abajur ');
       return;
     }
     if (dogRef.current === 'eating') return;
@@ -237,7 +237,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
 
   const boardText =
     apple === 'whole'
-      ? `✂️ Deslize o dedo sobre a maçã (${cuts}/${TARGET_CUTS})`
+      ? ` Deslize o dedo sobre a maçã (${cuts}/${TARGET_CUTS})`
       : apple === 'sliced'
         ? 'Arraste ou toque para dar ao cachorro!'
         : 'Tábua de cortar';
@@ -273,7 +273,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
           {apple === 'none' ? (
             <div className="absolute inset-0 flex items-end justify-center pb-5">
               <button type="button" className="btn-pill" onClick={takeApple}>
-                Pegar Maçã 🍎
+                Pegar Maçã 
               </button>
             </div>
           ) : (
