@@ -14,7 +14,7 @@ export default function App() {
   const [furBg, setFurBg] = useState<FurBackground>('grass');
 
   useEffect(() => {
-    document.title = `Carinho no ${DOG_NAME} 🐾`;
+    document.title = `Carinho no ${DOG_NAME} `;
     soundEngine.init();
     preloadAllImages();
     // desbloqueia AudioContext + <audio> no primeiro toque (iOS Safari / Android Chrome)
@@ -56,7 +56,7 @@ export default function App() {
     <div className="mx-auto flex h-dvh w-full max-w-[560px] flex-col overflow-hidden bg-cream font-round text-cocoa shadow-soft">
       <header className="z-50 shrink-0 bg-cream px-3 pb-2 pt-[max(env(safe-area-inset-top),0.5rem)] shadow-[0_2px_12px_rgba(107,79,58,0.12)]">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="min-w-0 truncate text-xl font-extrabold tracking-tight">Carinho no {DOG_NAME} 🐾</h1>
+          <h1 className="min-w-0 truncate text-xl font-extrabold tracking-tight">Carinho no {DOG_NAME} </h1>
           <button
             type="button"
             onClick={toggleMute}
