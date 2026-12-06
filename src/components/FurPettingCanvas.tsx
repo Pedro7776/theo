@@ -571,7 +571,7 @@ export default function FurPettingCanvas({ background, onBackgroundChange }: Pro
               background === 'grass' ? 'bg-sage text-white shadow-pill' : 'text-cocoa'
             }`}
           >
-            🌿 Grama Verde
+             Grama 
           </button>
           <button
             type="button"
@@ -581,7 +581,7 @@ export default function FurPettingCanvas({ background, onBackgroundChange }: Pro
               background === 'rug' ? 'bg-blush text-white shadow-pill' : 'text-cocoa'
             }`}
           >
-            ☁️ Tapete Fofo
+             Tapete 
           </button>
         </div>
 
