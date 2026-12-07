@@ -24,9 +24,9 @@ const DAMPING = 0.8;
 
 type Zone = 'head' | 'body' | 'legs';
 const ZONE_LABEL: Record<Zone, string> = {
-  head: 'Cabecinha 💗',
-  body: 'Costinhas e barriguinha 💗',
-  legs: 'Patinhas 💗',
+  head: 'Cabecinha',
+  body: 'Costinhas e barriguinha',
+  legs: 'Patinhas',
 };
 
 interface Props {
@@ -571,7 +571,7 @@ export default function FurPettingCanvas({ background, onBackgroundChange }: Pro
               background === 'grass' ? 'bg-sage text-white shadow-pill' : 'text-cocoa'
             }`}
           >
-             Grama 
+             Grama Verde
           </button>
           <button
             type="button"
@@ -581,7 +581,7 @@ export default function FurPettingCanvas({ background, onBackgroundChange }: Pro
               background === 'rug' ? 'bg-blush text-white shadow-pill' : 'text-cocoa'
             }`}
           >
-             Tapete 
+             Tapete Fofo
           </button>
         </div>
 
@@ -594,7 +594,7 @@ export default function FurPettingCanvas({ background, onBackgroundChange }: Pro
         )}
       </div>
       <p className="bg-cream2 px-4 py-2 text-center text-sm font-bold text-cocoa/80">
-        Deslize o dedo sobre {DOG_NAME} para fazer carinho 🐾
+        Deslize o dedo sobre {DOG_NAME} para fazer carinho
       </p>
     </div>
   );

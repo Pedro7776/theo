@@ -1,4 +1,4 @@
-# Carinho no Theo 🐾
+# Carinho no Theo
 
 Mini-jogo web mobile-first (React 18 + TypeScript + Tailwind + Vite).
 
@@ -17,6 +17,7 @@ Nome do cachorro: edite `DOG_NAME` em `src/config.ts`.
 - [ ] apple-whole.png · [ ] apple-slices.png
 - [ ] lamp-on.png · [ ] lamp-off.png (mesmas dimensões/enquadramento)
 - [ ] hand.png (dedos apontando para a direita)
+- [ ] drink.png (garrafa de gengibirra) · [ ] ball.png (bolinha)
 
 `public/sounds/` (sem eles entra som sintetizado):
-- [ ] pop.mp3 · [ ] chop.mp3 · [ ] eat.mp3 · [ ] pet-happy.mp3 · [ ] switch.mp3 · [ ] snore.mp3
+- [ ] pop.mp3 · [ ] chop.mp3 · [ ] eat.mp3 · [ ] drink.mp3 · [ ] pet-happy.mp3 · [ ] switch.mp3 · [ ] snore.mp3

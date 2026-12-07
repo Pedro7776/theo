@@ -8,7 +8,10 @@
  * - Vibração protegida (nunca gera erro no Safari/iOS).
  */
 
-export type SoundName = 'pop' | 'chop' | 'eat' | 'petHappy' | 'switch' | 'snore';
+export type SoundName = 'pop' | 'chop' | 'eat' | 'drink' | 'petHappy' | 'switch' | 'snore' | 'bounce';
+
+/** Sons que só existem sintetizados (não têm MP3). */
+type FileSoundName = Exclude<SoundName, 'bounce'>;
 
 type AudioStatus = 'unknown' | 'ok' | 'failed';
 
@@ -17,10 +20,11 @@ interface Sample {
   status: AudioStatus;
 }
 
-const FILES: Record<SoundName, string> = {
+const FILES: Record<FileSoundName, string> = {
   pop: 'pop.mp3',
   chop: 'chop.mp3',
   eat: 'eat.mp3',
+  drink: 'drink.mp3',
   petHappy: 'pet-happy.mp3',
   switch: 'switch.mp3',
   snore: 'snore.mp3',
@@ -31,6 +35,8 @@ const COOLDOWN_MS: Record<SoundName, number> = {
   pop: 50,
   chop: 120,
   eat: 800,
+  drink: 800,
+  bounce: 60,
   petHappy: 2200,
   switch: 120,
   snore: 0,
@@ -76,7 +82,7 @@ class SoundEngine {
     if (this.initialized || typeof Audio === 'undefined') return;
     this.initialized = true;
     const base = import.meta.env.BASE_URL ?? '/';
-    (Object.keys(FILES) as SoundName[]).forEach((name) => {
+    (Object.keys(FILES) as FileSoundName[]).forEach((name) => {
       try {
         const el = new Audio();
         el.preload = 'auto';
@@ -483,6 +489,19 @@ class SoundEngine {
     osc.stop(when + dur + 0.05);
   }
 
+  /** "Boing" sintetizado de bolinha batendo na parede. intensity: 0..1 */
+  bounce(intensity: number): void {
+    if (this.muted || !this.ctx || !this.master) return;
+    const now = performance.now();
+    if (now - (this.lastPlayed.bounce ?? -Infinity) < COOLDOWN_MS.bounce) return;
+    this.lastPlayed.bounce = now;
+    const k = Math.max(0.15, Math.min(1, intensity));
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => undefined);
+    const t = this.ctx.currentTime + 0.003;
+    this.tone(t, 0.14, { type: 'sine', f0: 260 + 160 * k, f1: 120, gain: 0.08 + 0.22 * k });
+    this.noiseBurst(t, 0.04, { type: 'bandpass', freq: 900, q: 1, gain: 0.05 + 0.12 * k, attack: 0.001 });
+  }
+
   private synth(name: SoundName): void {
     const ctx = this.ctx;
     if (!ctx || !this.master || this.muted) return;
@@ -507,6 +526,16 @@ class SoundEngine {
           this.noiseBurst(at, 0.11, { type: 'bandpass', freq: 1800 + Math.random() * 1200, q: 1.1, gain: 0.3 + Math.random() * 0.15 });
           this.tone(at, 0.07, { type: 'sine', f0: 200, f1: 90, gain: 0.12 });
         }
+        break;
+      case 'drink':
+        for (let i = 0; i < 3; i++) {
+          const at = t + i * 0.5;
+          this.tone(at, 0.2, { type: 'sine', f0: 300, f1: 120, gain: 0.25 });
+          this.noiseBurst(at, 0.18, { type: 'bandpass', freq: 600, q: 1.2, gain: 0.12 });
+        }
+        break;
+      case 'bounce':
+        this.bounce(0.6);
         break;
       case 'petHappy':
         this.tone(t, 0.3, { type: 'triangle', f0: 520, f1: 900, gain: 0.22, vibrato: 14 });

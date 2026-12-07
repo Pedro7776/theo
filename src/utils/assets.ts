@@ -14,7 +14,9 @@ export type ImageName =
   | 'apple-slices'
   | 'lamp-on'
   | 'lamp-off'
-  | 'hand';
+  | 'hand'
+  | 'drink'
+  | 'ball';
 
 export const IMAGE_NAMES: ImageName[] = [
   'dog-normal',
@@ -27,6 +29,8 @@ export const IMAGE_NAMES: ImageName[] = [
   'lamp-on',
   'lamp-off',
   'hand',
+  'drink',
+  'ball',
 ];
 
 export interface ResolvedImage {
@@ -251,6 +255,35 @@ function hand(): string {
 </svg>`;
 }
 
+/** Garrafa de refrigerante (gengibirra), 157x520. */
+function drinkBottle(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="157" height="520" viewBox="0 0 157 520">
+  <defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#8CC4EE"/><stop offset=".5" stop-color="#BFE2F8"/><stop offset="1" stop-color="#7DB8E6"/></linearGradient></defs>
+  <rect x="52" y="4" width="54" height="34" rx="8" fill="#2231B8"/>
+  <path d="M56 38 h46 v26 C102 96 150 120 150 170 L150 470 C150 500 130 516 78 516 C28 516 8 500 8 470 L8 170 C8 120 56 96 56 64 Z" fill="url(#b)" stroke="#6AA7D8" stroke-width="2"/>
+  <rect x="8" y="190" width="142" height="110" fill="#1F2E9E"/>
+  <text x="79" y="236" font-family="Arial Black, Arial, sans-serif" font-size="20" font-weight="900" fill="#fff" text-anchor="middle">Cini</text>
+  <text x="79" y="264" font-family="Arial Black, Arial, sans-serif" font-size="19" font-weight="900" fill="#BFE9FF" text-anchor="middle">Gengibirra</text>
+  <ellipse cx="40" cy="120" rx="9" ry="40" fill="#fff" opacity=".3"/>
+</svg>`;
+}
+
+/** Bolinha azul com espinhos, 295x300. */
+function spikyBall(): string {
+  const spikes = Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    const cx = 148 + Math.cos(a) * 112;
+    const cy = 150 + Math.sin(a) * 112;
+    return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="15" ry="22" fill="#2F8FD0" transform="rotate(${((a * 180) / Math.PI + 90).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
+  }).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="295" height="300" viewBox="0 0 295 300">
+  ${spikes}
+  <circle cx="148" cy="150" r="108" fill="#3B9EE0"/>
+  <ellipse cx="108" cy="110" rx="34" ry="22" fill="#fff" opacity=".22" transform="rotate(-30 108 110)"/>
+  <circle cx="148" cy="150" r="9" fill="#2F8FD0"/><circle cx="104" cy="170" r="9" fill="#2F8FD0"/><circle cx="190" cy="120" r="9" fill="#2F8FD0"/><circle cx="170" cy="196" r="9" fill="#2F8FD0"/><circle cx="116" cy="124" r="9" fill="#2F8FD0"/>
+</svg>`;
+}
+
 export function fallbackSvg(name: ImageName): string {
   switch (name) {
     case 'dog-normal':
@@ -273,5 +306,9 @@ export function fallbackSvg(name: ImageName): string {
       return lamp(false);
     case 'hand':
       return hand();
+    case 'drink':
+      return drinkBottle();
+    case 'ball':
+      return spikyBall();
   }
 }

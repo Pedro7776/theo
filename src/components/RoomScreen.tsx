@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { GlassWater, Utensils } from 'lucide-react';
 import { DOG_NAME } from '../config';
 import type { DogState } from '../config';
 import type { ImageName } from '../utils/assets';
@@ -7,8 +8,10 @@ import { soundEngine } from '../utils/soundEngine';
 import AppleSlicerCanvas, { TARGET_CUTS } from './AppleSlicerCanvas';
 import SmartImage from './SmartImage';
 import { ParticleLayer, useParticles } from './Particles';
+import BouncyBall from './BouncyBall';
+import DrinkBottle from './DrinkBottle';
 
-/** TELA 1 — Quarto: carinho rápido, corte real da maçã e abajur (ciclo de sono). */
+/** TELA 1 — Quarto: carinho, corte da maçã, bebida, bolinha, fome/sede e abajur (ciclo de sono). */
 
 type AppleStage = 'none' | 'whole' | 'sliced';
 
@@ -16,6 +19,7 @@ const DOG_IMAGE: Record<DogState, ImageName> = {
   normal: 'dog-normal',
   petting: 'dog-pet',
   eating: 'dog-pet',
+  drinking: 'dog-pet',
   sleepy: 'dog-sleepy',
   sleeping: 'dog-sleep',
 };
@@ -24,12 +28,40 @@ const DOG_ANIMATION: Record<DogState, string> = {
   normal: '',
   petting: 'animate-wiggle',
   eating: 'animate-chew',
+  drinking: 'animate-sip',
   sleepy: '',
   sleeping: 'animate-breathe',
 };
 
 const PET_IDLE_MS = 1500;
 const EAT_MS = 2500;
+const DRINK_MS = 2000;
+const FULL_AT = 97;
+const LOW_AT = 25;
+const APPLE_FOOD = 35;
+const DRINK_WATER = 40;
+
+function statColor(v: number): string {
+  return v > 50 ? '#7FB086' : v > 25 ? '#F2B84B' : '#E5645F';
+}
+
+function StatBar({ label, value, icon }: { label: string; value: number; icon: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/85 text-cocoa shadow-soft">{icon}</span>
+      <div
+        className="stat-track"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value)}
+      >
+        <div className={`stat-fill ${value <= LOW_AT ? 'stat-low' : ''}`} style={{ width: `${value}%`, background: statColor(value) }} />
+      </div>
+    </div>
+  );
+}
 const SLEEPY_MS = 1800;
 const BUBBLE_MS = 2600;
 
@@ -52,10 +84,14 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
   const [appleKey, setAppleKey] = useState(0);
   const [cuts, setCuts] = useState(0);
   const [bubble, setBubble] = useState<string | null>(null);
+  const [hunger, setHunger] = useState(80);
+  const [thirst, setThirst] = useState(75);
 
   // espelhos em ref para os handlers (evita closures velhas)
   const dogRef = useRef<DogState>('normal');
   const lightRef = useRef(true);
+  const hungerRef = useRef(80);
+  const thirstRef = useRef(75);
   const lastHeartRef = useRef(0);
   const timers = useRef<Record<TimerKey, number | null>>({ pet: null, eat: null, sleepy: null, bubble: null });
   const burstTimers = useRef<number[]>([]);
@@ -84,6 +120,16 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
     },
     [clearT],
   );
+
+  const addStat = useCallback((kind: 'hunger' | 'thirst', amount: number) => {
+    if (kind === 'hunger') {
+      hungerRef.current = Math.min(100, hungerRef.current + amount);
+      setHunger(hungerRef.current);
+    } else {
+      thirstRef.current = Math.min(100, thirstRef.current + amount);
+      setThirst(thirstRef.current);
+    }
+  }, []);
 
   /** Posição (relativa à cena) de um ponto do cachorro, em fração da caixa dele. */
   const dogPoint = useCallback((fx: number, fy: number) => {
@@ -129,6 +175,10 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
       fallAsleep();
       return;
     }
+    if (lightRef.current && timers.current.bubble === null) {
+      if (hungerRef.current <= LOW_AT) showBubble('Estou com fome!');
+      else if (thirstRef.current <= LOW_AT) showBubble('Estou com sede!');
+    }
     pet(e.clientX, e.clientY);
   };
 
@@ -171,10 +221,15 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
 
   const feed = useCallback(() => {
     if (!lightRef.current) {
-      showBubble('Está escuro para comer! Acenda o abajur ');
+      showBubble('Está escuro para comer! Acenda o abajur');
       return;
     }
-    if (dogRef.current === 'eating') return;
+    if (dogRef.current === 'eating' || dogRef.current === 'drinking') return;
+    if (hungerRef.current >= FULL_AT) {
+      showBubble('Já estou de barriga cheia!');
+      return;
+    }
+    addStat('hunger', APPLE_FOOD);
     setApple('none');
     clearT('pet');
     clearT('eat');
@@ -193,13 +248,55 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
       timers.current.eat = null;
       if (dogRef.current === 'eating') setDog('normal');
     }, EAT_MS);
-  }, [clearT, dogPoint, setDog, showBubble, spawn]);
+  }, [addStat, clearT, dogPoint, setDog, showBubble, spawn]);
+
+  const drink = useCallback(() => {
+    if (!lightRef.current) {
+      showBubble('Está escuro para beber! Acenda o abajur');
+      return;
+    }
+    if (dogRef.current === 'eating' || dogRef.current === 'drinking') return;
+    if (thirstRef.current >= FULL_AT) {
+      showBubble('Já bebi bastante!');
+      return;
+    }
+    addStat('thirst', DRINK_WATER);
+    clearT('pet');
+    clearT('eat');
+    clearT('sleepy');
+    setDog('drinking');
+    soundEngine.play('drink');
+    for (let i = 0; i < 5; i++) {
+      const t = window.setTimeout(() => {
+        const p = dogPoint(0.3 + Math.random() * 0.4, 0.1 + Math.random() * 0.25);
+        if (p) spawn('heart', p.x, p.y);
+      }, i * 350);
+      burstTimers.current.push(t);
+    }
+    timers.current.eat = window.setTimeout(() => {
+      timers.current.eat = null;
+      if (dogRef.current === 'drinking') setDog('normal');
+    }, DRINK_MS);
+  }, [addStat, clearT, dogPoint, setDog, showBubble, spawn]);
 
   const getDogRect = useCallback(() => dogBoxRef.current?.getBoundingClientRect() ?? null, []);
   const onCut = useCallback((n: number) => setCuts(n), []);
   const onSliced = useCallback(() => setApple('sliced'), []);
 
   /* --------------------------------- efeitos -------------------------------- */
+
+  // fome e sede diminuem com o tempo (mais devagar enquanto ele dorme)
+  useEffect(() => {
+    if (!active) return undefined;
+    const iv = window.setInterval(() => {
+      const k = dogRef.current === 'sleeping' ? 0.4 : 1;
+      hungerRef.current = Math.max(0, hungerRef.current - 0.35 * k);
+      thirstRef.current = Math.max(0, thirstRef.current - 0.5 * k);
+      setHunger(hungerRef.current);
+      setThirst(thirstRef.current);
+    }, 1000);
+    return () => window.clearInterval(iv);
+  }, [active]);
 
   // ronco em loop enquanto dorme (e a tela está visível e o som ligado)
   useEffect(() => {
@@ -237,7 +334,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
 
   const boardText =
     apple === 'whole'
-      ? ` Deslize o dedo sobre a maçã (${cuts}/${TARGET_CUTS})`
+      ? `Deslize o dedo sobre a maçã (${cuts}/${TARGET_CUTS})`
       : apple === 'sliced'
         ? 'Arraste ou toque para dar ao cachorro!'
         : 'Tábua de cortar';
@@ -249,6 +346,12 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
       style={{ touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
     >
       <div className="bg-floor pointer-events-none absolute inset-x-0 bottom-0 h-[36%]" />
+
+      {/* barras de fome e sede */}
+      <div className="pointer-events-none absolute left-3 top-3 z-20 flex w-[150px] flex-col gap-1.5">
+        <StatBar label="Fome" value={hunger} icon={<Utensils size={15} />} />
+        <StatBar label="Sede" value={thirst} icon={<GlassWater size={15} />} />
+      </div>
 
       {/* cachorro */}
       <div className="relative z-10 flex min-h-0 flex-1 items-end justify-center px-4 pb-1 pt-16">
@@ -265,6 +368,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
             className={`dog-img h-full w-auto max-w-full select-none object-contain object-bottom drop-shadow-[0_8px_10px_rgba(80,50,25,0.25)] ${DOG_ANIMATION[dogState]}`}
           />
         </div>
+        <DrinkBottle onUse={drink} getDogRect={getDogRect} disabled={dogState === 'eating' || dogState === 'drinking'} />
       </div>
 
       {/* tábua + maçã */}
@@ -273,7 +377,7 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
           {apple === 'none' ? (
             <div className="absolute inset-0 flex items-end justify-center pb-5">
               <button type="button" className="btn-pill" onClick={takeApple}>
-                Pegar Maçã 
+                Pegar Maçã
               </button>
             </div>
           ) : (
@@ -288,10 +392,12 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
       </div>
 
       {bubble && (
-        <div className="speech-bubble animate-pop absolute left-3 top-3 z-40 max-w-[calc(100%-6.5rem)]" role="status">
+        <div className="speech-bubble animate-pop absolute left-3 top-[4.6rem] z-40 max-w-[calc(100%-6.5rem)]" role="status">
           {bubble}
         </div>
       )}
+
+      <BouncyBall boundsRef={sceneRef} />
 
       {/* partículas (corações / Zzz) — acima do escurecimento */}
       <ParticleLayer particles={particles} className="z-[35]" />
