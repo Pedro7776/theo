@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BedDouble, Hand, Volume2, VolumeX } from 'lucide-react';
+import { BedDouble, Bot, Hand, Volume2, VolumeX } from 'lucide-react';
 import { DOG_NAME } from './config';
 import type { FurBackground, ScreenId } from './config';
 import { soundEngine } from './utils/soundEngine';
 import { preloadAllImages } from './utils/assets';
 import RoomScreen from './components/RoomScreen';
 import FurPettingCanvas from './components/FurPettingCanvas';
+import RobotScreen from './components/RobotScreen';
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('room');
@@ -69,9 +70,10 @@ export default function App() {
             {muted ? <VolumeX size={24} /> : <Volume2 size={24} />}
           </button>
         </div>
-        <nav className="mt-2 grid grid-cols-2 gap-2" role="tablist" aria-label="Telas do jogo">
+        <nav className="mt-2 grid grid-cols-[1fr_1fr_1.45fr] gap-2" role="tablist" aria-label="Telas do jogo">
           {tab('room', 'Quarto', <BedDouble size={20} />, 'bg-sage')}
           {tab('fur', 'Carinho', <Hand size={20} />, 'bg-blush')}
+          {tab('robot', 'Entrar no Robô', <Bot size={20} />, 'bg-cocoa')}
         </nav>
       </header>
 
@@ -81,6 +83,7 @@ export default function App() {
           <RoomScreen active={screen === 'room'} muted={muted} />
         </div>
         {screen === 'fur' && <FurPettingCanvas background={furBg} onBackgroundChange={setFurBg} />}
+        {screen === 'robot' && <RobotScreen active />}
       </main>
     </div>
   );

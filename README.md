@@ -21,3 +21,13 @@ Nome do cachorro: edite `DOG_NAME` em `src/config.ts`.
 
 `public/sounds/` (sem eles entra som sintetizado):
 - [ ] pop.mp3 · [ ] chop.mp3 · [ ] eat.mp3 · [ ] drink.mp3 · [ ] pet-happy.mp3 · [ ] switch.mp3 · [ ] snore.mp3
+
+## Tela "Entrar no Robô" (3D)
+
+- Renderizador WebGL2 próprio (`src/utils/gl3d.ts`) e leitor de GLB (`src/utils/glb.ts`), sem dependências novas.
+- Modelos em `public/models/` (convertidos e reduzidos com os scripts em `tools/`, precisam de Python + numpy/scipy/PIL).
+- Setas do teclado (ou WASD) e os botões na tela movem o cachorro.
+
+### Créditos
+- Asuka: "Asuka Langley (Evangelion) T-Pose 3D Model" por Alina Ricci (https://sketchfab.com/aricci9), licença CC BY 4.0 — https://sketchfab.com/3d-models/asuka-langley-evangelion-t-pose-3d-model-062cd48300004ad4b07174337276daec
+- Eva-01 (cenário): modelo fornecido pelo autor do jogo.
