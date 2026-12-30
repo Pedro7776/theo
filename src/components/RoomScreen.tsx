@@ -7,6 +7,7 @@ import type { ImageName } from '../utils/assets';
 import { soundEngine } from '../utils/soundEngine';
 import AppleSlicerCanvas, { TARGET_CUTS } from './AppleSlicerCanvas';
 import SmartImage from './SmartImage';
+import Radio from './Radio';
 import { ParticleLayer, useParticles } from './Particles';
 import BouncyBall from './BouncyBall';
 import DrinkBottle from './DrinkBottle';
@@ -352,6 +353,8 @@ export default function RoomScreen({ active, muted }: RoomScreenProps) {
         <StatBar label="Fome" value={hunger} icon={<Utensils size={15} />} />
         <StatBar label="Sede" value={thirst} icon={<GlassWater size={15} />} />
       </div>
+
+      <Radio muted={muted} />
 
       {/* cachorro */}
       <div className="relative z-10 flex min-h-0 flex-1 items-end justify-center px-4 pb-1 pt-16">

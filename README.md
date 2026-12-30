@@ -31,3 +31,9 @@ Nome do cachorro: edite `DOG_NAME` em `src/config.ts`.
 ### Créditos
 - Asuka: "Asuka Langley (Evangelion) T-Pose 3D Model" por Alina Ricci (https://sketchfab.com/aricci9), licença CC BY 4.0 — https://sketchfab.com/3d-models/asuka-langley-evangelion-t-pose-3d-model-062cd48300004ad4b07174337276daec
 - Eva-01 (cenário): modelo fornecido pelo autor do jogo.
+
+## Luta: Eva-01 contra o Sachiel
+
+- Botão "Entrar no Eva" na ponte (chegue perto do Eva) leva para a luta. Controles: setas, Z soco, X chute, C defesa, V Campo AT (ou os botões na tela).
+- Os modelos têm esqueleto: `tools/convert_sachiel.py` e `tools/convert_eva_battle.py` geram os `.skm` (ver `tools/skm.py`); as poses e golpes estão em `src/game/moves.ts`.
+- Sachiel: "Angel Sachiel (rigged)" por Rainbow_Slakot (https://sketchfab.com/Rainbow_Slakot), CC BY 4.0 — https://sketchfab.com/3d-models/angel-sachiel-rigged-a871da516e4b43168b5b1a3b6519cd2f

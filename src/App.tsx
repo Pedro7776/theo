@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
-import { BedDouble, Bot, Hand, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { DOG_NAME } from './config';
 import type { FurBackground, ScreenId } from './config';
 import { soundEngine } from './utils/soundEngine';
@@ -8,6 +7,7 @@ import { preloadAllImages } from './utils/assets';
 import RoomScreen from './components/RoomScreen';
 import FurPettingCanvas from './components/FurPettingCanvas';
 import RobotScreen from './components/RobotScreen';
+import BattleScreen from './components/BattleScreen';
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>('room');
@@ -34,21 +34,21 @@ export default function App() {
 
   const go = (id: ScreenId) => {
     if (id === screen) return;
+    if (id === 'robot' && screen === 'battle') { setScreen('robot'); return; }
     soundEngine.play('pop');
     setScreen(id);
   };
 
-  const tab = (id: ScreenId, label: string, icon: ReactNode, activeColor: string) => (
+  const tab = (id: ScreenId, label: string, activeColor: string) => (
     <button
       type="button"
       role="tab"
-      aria-selected={screen === id}
+      aria-selected={screen === id || (id === 'robot' && screen === 'battle')}
       onClick={() => go(id)}
       className={`flex min-h-12 items-center justify-center gap-2 rounded-2xl text-base font-extrabold transition active:scale-[0.97] ${
-        screen === id ? `${activeColor} text-white shadow-pill` : 'bg-cream2 text-cocoa/80'
+        screen === id || (id === 'robot' && screen === 'battle') ? `${activeColor} text-white shadow-pill` : 'bg-cream2 text-cocoa/80'
       }`}
     >
-      {icon}
       {label}
     </button>
   );
@@ -71,9 +71,9 @@ export default function App() {
           </button>
         </div>
         <nav className="mt-2 grid grid-cols-[1fr_1fr_1.45fr] gap-2" role="tablist" aria-label="Telas do jogo">
-          {tab('room', 'Quarto', <BedDouble size={20} />, 'bg-sage')}
-          {tab('fur', 'Carinho', <Hand size={20} />, 'bg-blush')}
-          {tab('robot', 'Entrar no Robô', <Bot size={20} />, 'bg-cocoa')}
+          {tab('room', 'Quarto', 'bg-sage')}
+          {tab('fur', 'Carinho', 'bg-blush')}
+          {tab('robot', 'Entrar no Robô', 'bg-cocoa')}
         </nav>
       </header>
 
@@ -83,7 +83,8 @@ export default function App() {
           <RoomScreen active={screen === 'room'} muted={muted} />
         </div>
         {screen === 'fur' && <FurPettingCanvas background={furBg} onBackgroundChange={setFurBg} />}
-        {screen === 'robot' && <RobotScreen active />}
+        {screen === 'robot' && <RobotScreen active onEnterEva={() => setScreen('battle')} />}
+        {screen === 'battle' && <BattleScreen onExit={() => setScreen('robot')} />}
       </main>
     </div>
   );

@@ -258,3 +258,11 @@ button {
     animation: none;
   }
 }
+
+@keyframes radio-bump {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.045) rotate(-0.6deg); }
+  50% { transform: scale(1); }
+  75% { transform: scale(1.04) rotate(0.6deg); }
+}
+.radio-playing { animation: radio-bump 0.62s ease-in-out infinite; transform-origin: 50% 90%; }

@@ -33,9 +33,10 @@ const KEYS: Record<string, Dir> = {
 
 interface Props {
   active: boolean;
+  onEnterEva?: () => void;
 }
 
-export default function RobotScreen({ active }: Props) {
+export default function RobotScreen({ active, onEnterEva }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
   const dirs = useRef<Record<Dir, boolean>>({ up: false, down: false, left: false, right: false });
@@ -45,6 +46,10 @@ export default function RobotScreen({ active }: Props) {
   const [near, setNear] = useState(false);
   const nearRef = useRef(false);
   const hideTimer = useRef(0);
+  const [nearEva, setNearEva] = useState(false);
+  const nearEvaRef = useRef(false);
+  const [entering, setEntering] = useState(false);
+  const enterTimer = useRef(0);
   const [pressed, setPressed] = useState<Dir | null>(null);
 
   activeRef.current = active;
@@ -135,6 +140,12 @@ export default function RobotScreen({ active }: Props) {
           setNear(isNear);
         }
 
+        const isNearEva = Math.abs(dog.x) < 1.1;
+        if (isNearEva !== nearEvaRef.current) {
+          nearEvaRef.current = isNearEva;
+          setNearEva(isNearEva);
+        }
+
         const { w, h } = r.resize();
         const aspect = w / Math.max(1, h);
         const camX = Math.max(-1.8, Math.min(1.8, dog.x));
@@ -221,6 +232,14 @@ export default function RobotScreen({ active }: Props) {
     hideTimer.current = window.setTimeout(() => setShowBubble(false), TALK_MS);
   };
 
+  const enterEva = () => {
+    if (!nearEvaRef.current || entering) return;
+    soundEngine.play('switch');
+    setEntering(true);
+    dirs.current = { up: false, down: false, left: false, right: false };
+    enterTimer.current = window.setTimeout(() => onEnterEva?.(), 1300);
+  };
+
   const press = (d: Dir, on: boolean) => {
     dirs.current[d] = on;
     setPressed(on ? d : null);
@@ -300,6 +319,33 @@ export default function RobotScreen({ active }: Props) {
       >
         {near ? 'Falar com a Asuka' : 'Chegue perto da Asuka'}
       </button>
+
+      {/* botão de entrar no Eva */}
+      <button
+        type="button"
+        onClick={enterEva}
+        aria-disabled={!nearEva}
+        className={`absolute left-3 z-30 min-h-14 w-[104px] select-none rounded-2xl px-2 text-center text-sm font-extrabold leading-tight shadow-pill transition active:scale-95 ${
+          nearEva ? 'bg-violet-600 text-white' : 'bg-cocoa/55 text-white/70'
+        }`}
+        style={{
+          bottom: 'calc(max(env(safe-area-inset-bottom), 0.75rem) + 4.5rem)',
+          touchAction: 'none',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+        }}
+      >
+        {nearEva ? 'Entrar no Eva' : 'Vá até o Eva'}
+      </button>
+
+      {entering && (
+        <div className="absolute inset-0 z-50 grid animate-pop place-items-center bg-[#1b0f33]">
+          <p className="text-center text-xl font-black tracking-wide text-violet-200">
+            Entry plug inserido...<br />
+            <span className="text-sm font-bold text-violet-300/80">sincronizando {DOG_NAME} com o EVA-01</span>
+          </p>
+        </div>
+      )}
 
       {/* crédito CC-BY do modelo da Asuka */}
       <p className="pointer-events-auto absolute left-2 top-2 z-30 max-w-[70%] text-[10px] leading-tight text-white/55">

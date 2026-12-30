@@ -16,7 +16,8 @@ export type ImageName =
   | 'lamp-off'
   | 'hand'
   | 'drink'
-  | 'ball';
+  | 'ball'
+  | 'radio';
 
 export const IMAGE_NAMES: ImageName[] = [
   'dog-normal',
@@ -31,6 +32,7 @@ export const IMAGE_NAMES: ImageName[] = [
   'hand',
   'drink',
   'ball',
+  'radio',
 ];
 
 export interface ResolvedImage {
@@ -256,6 +258,16 @@ function hand(): string {
 }
 
 /** Garrafa de refrigerante (gengibirra), 157x520. */
+function radioSvg(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="328" viewBox="0 0 480 328">
+  <rect x="40" y="20" width="400" height="60" rx="14" fill="none" stroke="#333" stroke-width="10"/>
+  <rect x="20" y="70" width="440" height="230" rx="22" fill="#b9bcc4" stroke="#6b6e78" stroke-width="6"/>
+  <circle cx="130" cy="200" r="70" fill="#8d9099" stroke="#44464e" stroke-width="8"/>
+  <circle cx="350" cy="200" r="70" fill="#8d9099" stroke="#44464e" stroke-width="8"/>
+  <rect x="200" y="90" width="80" height="40" rx="6" fill="#dfe1e6"/>
+</svg>`;
+}
+
 function drinkBottle(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="157" height="520" viewBox="0 0 157 520">
   <defs><linearGradient id="b" x1="0" x2="1"><stop offset="0" stop-color="#8CC4EE"/><stop offset=".5" stop-color="#BFE2F8"/><stop offset="1" stop-color="#7DB8E6"/></linearGradient></defs>
@@ -310,5 +322,7 @@ export function fallbackSvg(name: ImageName): string {
       return drinkBottle();
     case 'ball':
       return spikyBall();
+    case 'radio':
+      return radioSvg();
   }
 }

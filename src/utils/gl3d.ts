@@ -91,12 +91,14 @@ export function project(vp: Mat4, p: Vec3, cssW: number, cssH: number): { x: num
 
 const VS = `#version 300 es
 precision highp float;
+precision highp int;
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNormal;
 layout(location=2) in vec2 aUv;
 layout(location=3) in vec4 aColor;
 uniform mat4 uVP;
 uniform mat4 uModel;
+uniform int uMode;
 out vec3 vN;
 out vec3 vW;
 out vec2 vUv;
@@ -108,10 +110,12 @@ void main() {
   vUv = aUv;
   vC = aColor;
   gl_Position = uVP * w;
+  if (uMode == 6) { gl_Position = vec4(aPos.xy, 0.9999, 1.0); vUv = aPos.xy * 0.5 + 0.5; }
 }`;
 
 const FS = `#version 300 es
 precision highp float;
+precision highp int;
 in vec3 vN;
 in vec3 vW;
 in vec2 vUv;
@@ -122,6 +126,12 @@ uniform vec3 uCam;
 uniform vec3 uFog;
 uniform float uFogK;
 uniform float uBright;
+uniform vec3 uGroundBase;
+uniform vec3 uGroundLine;
+uniform float uCell;
+uniform vec3 uSkyTop;
+uniform vec3 uSkyBot;
+uniform vec3 uSun;
 out vec4 outColor;
 
 vec3 toLin(vec3 c) { return pow(c, vec3(2.2)); }
@@ -136,13 +146,20 @@ void main() {
     outColor = vec4(0.0, 0.0, 0.0, a);
     return;
   }
+  if (uMode == 6) {
+    float t = clamp(vUv.y, 0.0, 1.0);
+    vec3 col = mix(uSkyBot, uSkyTop, pow(t, 0.7));
+    float sun = smoothstep(0.17, 0.0, length((vUv - vec2(uSun.x, uSun.y)) * vec2(1.0, 1.4)));
+    col += vec3(1.0, 0.75, 0.45) * sun * uSun.z;
+    outColor = vec4(toSrgb(col), 1.0);
+    return;
+  }
   if (uMode == 4) {
-    vec2 g = vW.xz * 0.5;
+    vec2 g = vW.xz / uCell;
     vec2 gw = fwidth(g);
     vec2 l = abs(fract(g - 0.5) - 0.5) / max(gw, vec2(0.0001));
     float line = 1.0 - min(min(l.x, l.y), 1.0);
-    vec3 base = vec3(0.10, 0.11, 0.16);
-    vec3 col = mix(base, vec3(0.32, 0.38, 0.62), line * 0.55);
+    vec3 col = mix(uGroundBase, uGroundLine, line * 0.55);
     float rad = length(vW.xz - uCam.xz);
     col = mix(col, uFog, clamp(fog + rad * 0.004, 0.0, 1.0));
     outColor = vec4(toSrgb(col), 1.0);
@@ -160,7 +177,7 @@ void main() {
   vec3 N = normalize(vN);
   if (!gl_FrontFacing) N = -N;
   vec3 V = normalize(uCam - vW);
-  vec3 albedo = uMode == 1 ? toLin(texture(uTex, vUv).rgb) : (uMode == 5 ? toLin(vC.rgb) : vC.rgb);
+  vec3 albedo = uMode == 1 ? toLin(texture(uTex, vUv).rgb) * vC.rgb : (uMode == 5 ? toLin(vC.rgb) : vC.rgb);
   vec3 L = normalize(vec3(0.45, 0.8, 0.6));
   float diff = max(dot(N, L), 0.0);
   float back = max(dot(N, -L), 0.0) * 0.25;
@@ -175,6 +192,9 @@ void main() {
 
 export interface GpuMesh {
   vao: WebGLVertexArrayObject;
+  /** buffers de posição e normal (só quando a malha é dinâmica). */
+  posBuf?: WebGLBuffer;
+  nrmBuf?: WebGLBuffer;
   count: number;
   indexType: number;
   doubleSided: boolean;
@@ -189,6 +209,7 @@ export class Renderer3D {
   private u: Record<string, WebGLUniformLocation | null> = {};
   private quad: GpuMesh;
   private ground: GpuMesh;
+  private sky: GpuMesh;
   private textures: WebGLTexture[] = [];
   private meshes: GpuMesh[] = [];
   lost = false;
@@ -203,7 +224,7 @@ export class Renderer3D {
       this.lost = true;
     });
     this.prog = this.link(VS, FS);
-    for (const n of ['uVP', 'uModel', 'uTex', 'uMode', 'uCam', 'uFog', 'uFogK', 'uBright']) {
+    for (const n of ['uVP', 'uModel', 'uTex', 'uMode', 'uCam', 'uFog', 'uFogK', 'uBright', 'uGroundBase', 'uGroundLine', 'uCell', 'uSkyTop', 'uSkyBot', 'uSun']) {
       this.u[n] = gl.getUniformLocation(this.prog, n);
     }
     // quad vertical (sprites): base em y=0, centro em x=0, uv com v=0 no topo
@@ -213,6 +234,7 @@ export class Renderer3D {
       [0, 1, 1, 1, 1, 0, 0, 0],
       [0, 1, 2, 0, 2, 3],
     );
+    this.sky = this.makeRaw([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], [0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 0, 2, 3]);
     // quad horizontal (chão e sombras)
     this.ground = this.makeRaw(
       [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5],
@@ -255,23 +277,25 @@ export class Renderer3D {
     });
   }
 
-  createMesh(d: MeshData): GpuMesh {
+  createMesh(d: MeshData, dynamic = false): GpuMesh {
     const gl = this.gl;
     const vao = gl.createVertexArray();
     if (!vao) throw new Error('vao');
     gl.bindVertexArray(vao);
     const buffers: WebGLBuffer[] = [];
-    const attr = (loc: number, data: ArrayBufferView, size: number, type: number, normalized: boolean) => {
+    const attr = (loc: number, data: ArrayBufferView, size: number, type: number, normalized: boolean, dyn = false) => {
       const b = gl.createBuffer();
       if (!b) throw new Error('buffer');
       buffers.push(b);
       gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, data, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, size, type, normalized, 0, 0);
     };
-    attr(0, d.positions, 3, gl.FLOAT, false);
-    attr(1, d.normals, 3, gl.FLOAT, false);
+    attr(0, d.positions, 3, gl.FLOAT, false, dynamic);
+    const posBuf = buffers[0];
+    attr(1, d.normals, 3, gl.FLOAT, false, dynamic);
+    const nrmBuf = buffers[1];
     if (d.uvs) attr(2, d.uvs, 2, gl.FLOAT, false);
     else gl.vertexAttrib2f(2, 0, 0);
     if (d.colors) attr(3, d.colors, 4, gl.UNSIGNED_BYTE, true);
@@ -289,12 +313,24 @@ export class Renderer3D {
       doubleSided: d.doubleSided,
       hasUv: !!d.uvs,
       buffers,
+      posBuf: dynamic ? posBuf : undefined,
+      nrmBuf: dynamic ? nrmBuf : undefined,
     };
     this.meshes.push(mesh);
     return mesh;
   }
 
-  createTexture(src: TexImageSource, premultiply: boolean): WebGLTexture {
+  /** Reenvia posições/normais de uma malha dinâmica. */
+  updateMesh(mesh: GpuMesh, positions: Float32Array, normals: Float32Array): void {
+    const gl = this.gl;
+    if (!mesh.posBuf || !mesh.nrmBuf) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, positions);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nrmBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, normals);
+  }
+
+  createTexture(src: TexImageSource, premultiply: boolean, repeat = false): WebGLTexture {
     const gl = this.gl;
     const t = gl.createTexture();
     if (!t) throw new Error('texture');
@@ -305,8 +341,9 @@ export class Renderer3D {
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
     this.textures.push(t);
     return t;
   }
@@ -339,6 +376,28 @@ export class Renderer3D {
     gl.uniform1f(this.u.uFogK, fogK);
     gl.uniform1f(this.u.uBright, 1);
     gl.uniform1i(this.u.uTex, 0);
+    gl.uniform3f(this.u.uGroundBase, 0.1, 0.11, 0.16);
+    gl.uniform3f(this.u.uGroundLine, 0.32, 0.38, 0.62);
+    gl.uniform1f(this.u.uCell, 2);
+  }
+
+  setGround(base: Vec3, line: Vec3, cell: number): void {
+    const gl = this.gl;
+    gl.uniform3f(this.u.uGroundBase, base[0], base[1], base[2]);
+    gl.uniform3f(this.u.uGroundLine, line[0], line[1], line[2]);
+    gl.uniform1f(this.u.uCell, cell);
+  }
+
+  /** Céu em degradê (desenhado primeiro, no fundo). sun = [x, y (0..1 na tela), força]. */
+  drawSky(top: Vec3, bottom: Vec3, sun: Vec3): void {
+    const gl = this.gl;
+    gl.uniform3f(this.u.uSkyTop, top[0], top[1], top[2]);
+    gl.uniform3f(this.u.uSkyBot, bottom[0], bottom[1], bottom[2]);
+    gl.uniform3f(this.u.uSun, sun[0], sun[1], sun[2]);
+    gl.disable(gl.BLEND);
+    gl.depthMask(false);
+    this.draw(this.sky, mat4.identity(), 6, null, false);
+    gl.depthMask(true);
   }
 
   private draw(mesh: GpuMesh, model: Mat4, mode: number, tex: WebGLTexture | null, cull: boolean): void {
@@ -381,11 +440,11 @@ export class Renderer3D {
   }
 
   /** Sprite em billboard cilíndrico (gira só em Y para olhar para a câmera). */
-  drawSprite(tex: WebGLTexture, pos: Vec3, w: number, h: number, faceYaw: number, flip: boolean, squash = 1, bright = 1): void {
+  drawSprite(tex: WebGLTexture, pos: Vec3, w: number, h: number, faceYaw: number, flip: boolean, squash = 1, bright = 1, additive = false): void {
     const gl = this.gl;
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(true);
+    gl.blendFunc(gl.ONE, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(!additive);
     gl.uniform1f(this.u.uBright, bright);
     const m = mat4.compose(pos, faceYaw, [flip ? -w : w, h * squash, 1]);
     this.draw(this.quad, m, 2, tex, false);

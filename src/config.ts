@@ -2,5 +2,5 @@
 export const DOG_NAME = 'Theo';
 
 export type DogState = 'normal' | 'petting' | 'eating' | 'drinking' | 'sleepy' | 'sleeping';
-export type ScreenId = 'room' | 'fur' | 'robot';
+export type ScreenId = 'room' | 'fur' | 'robot' | 'battle';
 export type FurBackground = 'grass' | 'rug';
