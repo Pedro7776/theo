@@ -71,7 +71,7 @@ export default function Radio({ muted }: Props) {
   };
 
   return (
-    <div className="absolute left-1/2 top-2 z-20 flex w-[112px] -translate-x-[8%] flex-col items-center" style={{ touchAction: 'manipulation' }}>
+    <div className="absolute right-2 top-[158px] z-20 flex w-[96px] flex-col items-center" style={{ touchAction: 'manipulation' }}>
       <button
         type="button"
         onClick={toggle}
